@@ -6,11 +6,13 @@ Protokol di-port dari `index.html` repo bw16-flashtool (CMD 0x05 baud, 0x07 XMOD
 ## Wiring (3.3V semua)
 | ESP32-S3 | BW16 |
 |---|---|
-| GPIO17 (TX) | RX log (PA29 / LOG_RX) |
-| GPIO18 (RX) | TX log (PA30 / LOG_TX) |
-| GPIO5 | PA7 (UART_DOWNLOAD / BURN) |
+| GPIO17 (TX) | PA8 (LOG_RX) |
+| GPIO18 (RX) | PA7 (LOG_TX) |
+| GPIO5 | PA7 (pin download/burn, sama dengan LOG_TX) |
 | GPIO4 | RST / EN |
 | GND | GND |
+
+PA7 dipakai dua fungsi: LOG_TX dan pin penentu mode boot (LOW saat reset = download mode). GPIO5 dan GPIO18 sama-sama disambung ke PA7; firmware melepas GPIO5 (high-Z) setelah masuk download mode, jadi tidak bentrok.
 
 Pin bisa diubah di `include/pins.h`.
 

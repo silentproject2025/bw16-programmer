@@ -34,7 +34,7 @@ void Src::close() {
 /* ---------- low level ---------- */
 void BW16::begin(Log log) {
   log_ = log;
-  pinMode(dl_, OUTPUT);  digitalWrite(dl_, HIGH);
+  pinMode(dl_, INPUT);   // high-Z: PA7 juga LOG_TX BW16, jangan di-drive saat UART jalan
   pinMode(rst_, OUTPUT); digitalWrite(rst_, HIGH);
   s_.setRxBufferSize(4096);
   s_.begin(115200, SERIAL_8N1, rx_, tx_);
@@ -69,17 +69,22 @@ bool BW16::cmd(const uint8_t* p, size_t n, uint8_t ack, uint32_t to) {
 
 /* ---------- reset / download mode (urutan sama dengan resetSeq di index.html) ---------- */
 void BW16::enterDownload() {
+  pinMode(dl_, OUTPUT);
   digitalWrite(dl_, HIGH);
   digitalWrite(rst_, LOW);  delay(T_RST_LOW);
   digitalWrite(dl_, LOW);
   digitalWrite(rst_, HIGH); delay(T_DL_HOLD);
-  digitalWrite(dl_, HIGH);  delay(T_AFTER);
+  digitalWrite(dl_, HIGH);
+  pinMode(dl_, INPUT);      // lepas PA7 supaya LOG_TX BW16 bebas kirim data
+  delay(T_AFTER);
   flushRx();
 }
 void BW16::resetBoard() {
-  digitalWrite(dl_, HIGH);
+  pinMode(dl_, OUTPUT);
+  digitalWrite(dl_, HIGH);  // PA7 HIGH saat reset = boot normal
   digitalWrite(rst_, LOW); delay(100);
-  digitalWrite(rst_, HIGH);
+  digitalWrite(rst_, HIGH); delay(50);
+  pinMode(dl_, INPUT);      // lepas lagi
 }
 
 /* ---------- protokol AmebaD ---------- */
