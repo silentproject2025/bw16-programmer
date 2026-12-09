@@ -1,0 +1,46 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO dan esptool
+        run: pip install platformio esptool
+
+      - name: Build
+        run: pio run
+
+      - name: Gabung jadi satu image (flash di 0x0)
+        run: |
+          B=.pio/build/esp32s3
+          APP0=$(find ~/.platformio -name boot_app0.bin | head -n1)
+          python -m esptool --chip esp32s3 merge_bin -o merged.bin \
+            --flash_mode keep --flash_freq keep --flash_size keep \
+            0x0 $B/bootloader.bin \
+            0x8000 $B/partitions.bin \
+            0xe000 "$APP0" \
+            0x10000 $B/firmware.bin
+          ls -l merged.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bw16-programmer-firmware
+          path: |
+            merged.bin
+            .pio/build/esp32s3/firmware.bin
